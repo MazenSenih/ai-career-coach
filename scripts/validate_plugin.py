@@ -11,7 +11,7 @@ import yaml
 
 
 SKILLS = {
-    "setup", "dimensions", "screen", "jd", "cv", "cover-letter",
+    "setup", "dimensions", "find-jobs", "screen", "jd", "cv", "cover-letter",
     "add-to-encyclopedia",
 }
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -179,10 +179,14 @@ def validate_plugin(root):
     require(len(entries) == 1, "Claude marketplace must contain one matching plugin entry")
     source = package_path(root, entries[0].get("source"), "Claude marketplace source", directory=True)
     require(source == root, "Claude marketplace source must refer to this plugin root")
-    package_path(root, "./scraper/linkedin_jd_scraper.py", "Screen scraper")
+    package_path(root, "./scraper/linkedin_jd_scraper.py", "Free LinkedIn scraper")
+    package_path(root, "./scraper/jobs.py", "Job retrieval CLI")
+    for module in ("__init__", "job_workflow", "provider_config", "apify_provider", "job_records"):
+        package_path(root, f"./scraper/{module}.py", f"Job retrieval module {module}")
+    package_path(root, "./requirements-scraping.txt", "Optional retrieval dependencies")
 
     # Check shipped text, without traversing personal workspaces or virtual environments.
-    for pattern in ("*.md", "skills/**/*.md", "skills/**/*.yaml", "scraper/*.py",
+    for pattern in ("*.md", "skills/**/*.md", "skills/**/*.yaml", "scraper/**/*.py",
                     "scripts/*.py", ".github/workflows/*.yml"):
         for path in root.glob(pattern):
             text(path)

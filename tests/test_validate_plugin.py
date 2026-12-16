@@ -31,6 +31,10 @@ class PluginValidationTests(unittest.TestCase):
         })
         self.write("SKILL.md", self.skill(common["name"]))
         self.write("scraper/linkedin_jd_scraper.py", "# Test scraper fixture\n")
+        self.write("scraper/jobs.py", "# Test job retrieval CLI fixture\n")
+        for module in ("__init__", "job_workflow", "provider_config", "apify_provider", "job_records"):
+            self.write(f"scraper/{module}.py", "# Test job retrieval module fixture\n")
+        self.write("requirements-scraping.txt", "# Test optional dependencies fixture\n")
         for name in SKILLS:
             self.write(f"skills/{name}/SKILL.md", self.skill(name))
             self.write(f"skills/{name}/agents/openai.yaml", yaml.safe_dump({
@@ -63,6 +67,23 @@ class PluginValidationTests(unittest.TestCase):
         (self.root / "skills/screen/agents/openai.yaml").unlink()
         with self.assertRaisesRegex(ValidationError, "screen Codex metadata.*missing file"):
             validate_plugin(self.root)
+
+    def test_missing_discovery_skill_fails(self):
+        (self.root / "skills/find-jobs/SKILL.md").unlink()
+        with self.assertRaisesRegex(ValidationError, "find-jobs skill instructions.*missing file"):
+            validate_plugin(self.root)
+
+    def test_missing_retrieval_assets_fail(self):
+        for relative in ("scraper/__init__.py", "scraper/jobs.py", "scraper/linkedin_jd_scraper.py", "scraper/job_workflow.py",
+                         "scraper/provider_config.py", "scraper/apify_provider.py",
+                         "scraper/job_records.py", "requirements-scraping.txt"):
+            with self.subTest(path=relative):
+                path = self.root / relative
+                contents = path.read_text(encoding="utf-8")
+                path.unlink()
+                with self.assertRaisesRegex(ValidationError, "missing file"):
+                    validate_plugin(self.root)
+                path.write_text(contents, encoding="utf-8")
 
     def test_qualified_plugin_invocations_pass(self):
         for name in SKILLS:

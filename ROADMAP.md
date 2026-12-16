@@ -25,13 +25,37 @@
 
 - [x] Integrate upstream LinkedIn scraper, batch screening, and qualification-by-qualification JD matching
 - [x] Add `.codex-plugin/plugin.json` alongside the original Claude package
-- [x] Share all seven skills between hosts, with Codex discovery metadata
+- [x] Share core skills between hosts, with Codex discovery metadata
 - [x] Use host-appropriate invocation and interactive questions
 - [x] Preserve existing workspace instructions with managed `AGENTS.md` / `CLAUDE.md` sections
 - [x] Resolve bundled scraper paths from the installed plugin and write output to the user workspace
 - [x] Document installation, updates, optional dependencies, and privacy for both hosts
 - [x] Run package validation and host discovery checks (Codex CLI 0.171.0; Claude Code 2.1.143)
 - [ ] Complete the manual smoke tests in `CONTRIBUTING.md` in both hosts
+
+## Optional LinkedIn automation — v1.2.0 release pending
+
+Implemented in the development checkout; manifest versions remain v1.1.0 until the release checks below pass:
+
+- [x] Shared job-retrieval CLI with optional Apify configuration, status, and disconnection
+- [x] Free-first URL retrieval and one bounded Apify fallback run for unresolved postings
+- [x] `find-jobs` skill for one title/location search derived from the career profile
+- [x] Native credential-store setup or explicit environment-token configuration; no plaintext token fallback
+- [x] Result, posting-window, charge, and timeout settings; no automatic cap increases or extra paid searches
+- [x] Unique workspace batches with normalized postings, provenance, errors, and resumable run state
+- [x] Reuse fetched descriptions through `screen` and `jd` without another paid fetch
+- [x] Update skill inventory, host metadata, setup guidance, README, and privacy documentation
+
+Release verification still required:
+
+- [x] Run package validation and the full offline test suite after integration (including provider, recovery, credential, HTML-parser, and CLI tests)
+- [ ] Credentialed smoke test: one URL fallback and one recent-job discovery in a temporary workspace
+- [ ] Verify Actor input/output compatibility, actual charges, and spending-cap behavior against the current pricing model
+- [ ] Resume the same known run and confirm no replacement run or duplicate charge
+- [ ] Confirm all eight skills and the retrieval-to-screening-to-analysis flow in both Codex and Claude Code
+- [ ] Bump both manifests to v1.2.0 only after the credentialed smoke tests pass
+
+No credentialed smoke test or live charge verification is claimed here. Scheduling, additional job boards, and a separate graphical interface remain future work.
 
 ## Phase 2: Testing & Polish
 

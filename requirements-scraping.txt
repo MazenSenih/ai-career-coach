@@ -1,0 +1,4 @@
+# Optional. Core coaching and offline batch reading do not need these packages.
+requests>=2.32.0,<3
+beautifulsoup4>=4.12.0,<5
+keyring>=25.0.0,<26

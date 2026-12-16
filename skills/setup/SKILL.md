@@ -77,6 +77,7 @@ Use `$ai-career-coach:skill-name` in Codex or `/ai-career-coach:skill-name` in C
 - `setup` — onboarding
 - `dimensions` — define scoring criteria
 - `screen` — screen LinkedIn job postings
+- `find-jobs` — discover recent LinkedIn opportunities
 - `jd` — analyze a job description
 - `cv` — create a tailored CV
 - `cover-letter` — create a cover letter
@@ -154,6 +155,22 @@ Create `encyclopedia/career-encyclopedia.md` using this structure. For an existi
 
 Use ISO dates where known. Treat direct, unambiguous user statements and supplied career records as source material; mark inferred, contradictory, or uncertain claims `[UNVERIFIED]`. Never silently resolve contradictions. Save useful confirmed progress if the user pauses the interview; identify remaining gaps without filling them in.
 
-## 5. Finish
+## 5. Offer optional job retrieval
+
+Core coaching works without an external account. Offer optional Apify configuration for fallback when free LinkedIn retrieval fails and for `find-jobs` discovery. Skip this step if the user declines or configuration is already complete; never make it a prerequisite for saving the career profile.
+
+Resolve `../../scraper/jobs.py` from this skill's directory. Use `status` to inspect enabled state and limits without revealing credentials. If the user chooses setup, explain that Apify receives job URLs or one title/location search plus filters; career records stay in the existing host workflow. Defaults are 25 results, the past seven days, a $1 maximum run charge, and a 300-second cloud timeout. One paid Actor run is allowed per operation. Limits may be changed explicitly during configuration; never silently raise them during retrieval.
+
+Have the user run this command in their own terminal with a Python environment containing the plugin's optional `requirements-scraping.txt` dependencies:
+
+```text
+python <absolute-plugin-path>/scraper/jobs.py configure
+```
+
+The command uses hidden token entry and native credential storage. Never ask for the token in chat, run the interactive secret prompt through assistant tools, or put a token in a command argument, document, log, or workspace file. If native storage is unavailable, explain the `APIFY_TOKEN` environment override and `configure --env-token`; the user supplies it privately through their terminal or secret manager. Do not display or inspect the environment value. No plaintext credential fallback is allowed.
+
+Configuration options include `--max-results <count>`, `--posted-within 1d|7d|30d`, `--max-charge-usd <amount>`, and `--timeout-seconds <seconds>`. Then use `status` to confirm the nonsecret configuration. `disconnect` disables Apify first, then removes the stored credential or reports a credential-store cleanup failure. It does not revoke the token at Apify or unset an environment variable in another process.
+
+## 6. Finish
 
 Summarize the files created or updated. Offer to continue with the `dimensions` skill; if the user agrees, define the dimensions in the same conversation rather than making them repeat context.

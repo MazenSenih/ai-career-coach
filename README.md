@@ -9,7 +9,7 @@ It builds a persistent career encyclopedia that grows through job analyses and g
 1. **Evaluates opportunities before you invest time.** Parse a job description, research the employer, match every qualification against your experience, and score fit across customizable dimensions.
 2. **Surfaces experience you forgot to mention.** One-question-at-a-time interviews uncover relevant skills, stories, outcomes, and preferences, then save confirmed discoveries to your encyclopedia.
 3. **Creates persona-targeted applications.** Frame the same truthful career for a startup, enterprise, or consulting role without inventing experience.
-4. **Screens and tracks your search.** Batch-screen LinkedIn postings, identify promising roles, and keep analysis and screening logs.
+4. **Finds, screens, and tracks opportunities.** Discover recent LinkedIn jobs with optional Apify integration, screen supplied or discovered postings, and keep analysis and screening logs.
 
 ## Install
 
@@ -47,17 +47,19 @@ The commands above install the repository's default branch. To test an unmerged 
 
 Core coaching works with text and local files. Employer research needs browsing; when unavailable, the analysis records that limitation.
 
-LinkedIn URL screening uses the bundled Python scraper and requires Python 3 with `requests` and `beautifulsoup4`. Install these in a virtual environment if you want this feature:
+LinkedIn URL retrieval tries the free public endpoint first, using Python 3.10+ with `requests` and `beautifulsoup4`. Optional Apify fallback and job discovery use the shared `scraper/jobs.py` CLI. Install its dependencies in a virtual environment, using the requirements file from your plugin checkout or installation:
 
 ```bash
 python3 -m venv .venv
 # macOS / Linux
 . .venv/bin/activate
 # Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install requests beautifulsoup4
+python -m pip install -r /absolute/plugin/path/requirements-scraping.txt
 ```
 
-Use that environment's Python for scraping. Public postings may still be unavailable or rate-limited; paste the job description when retrieval fails. The plugin does not need a LinkedIn login for public guest-endpoint requests.
+Use that environment's Python for retrieval. Public postings may still be unavailable or rate-limited; pasted descriptions remain supported. The free endpoint does not need a LinkedIn login, and core coaching does not require any scraping dependencies.
+
+The optional discovery and Apify integration in this checkout are planned for v1.2.0. Release remains pending credentialed smoke tests in both hosts, including actual charges and resuming the same run. The package version stays at v1.1.0 until that release gate passes.
 
 PDF output uses installed local conversion tools when available. Otherwise, open the generated styled HTML in a browser and print to PDF. Node.js is needed only for a Node-based conversion fallback.
 
@@ -75,7 +77,7 @@ cd my-job-search
 
 1. Run **setup** with your CV, LinkedIn export, career summary, or a request for a guided interview. It creates the workspace and builds your encyclopedia.
 2. Define your **dimensions**: the criteria and weights that matter to your next role.
-3. Use **screen** for a batch of LinkedIn URLs, or **jd** for a detailed analysis of one posting.
+3. Use **find-jobs** to discover recent opportunities after optional provider setup, **screen** for supplied or discovered postings, or **jd** for a detailed analysis of one role.
 4. Use **cv** and **cover-letter** for a role you have analyzed and want to pursue.
 
 Setup adds a managed Career Coach section to `AGENTS.md` in Codex or `CLAUDE.md` in Claude Code. It preserves existing instructions and career files. Run setup once in each host if you use both with the same workspace.
@@ -86,6 +88,7 @@ Setup adds a managed Career Coach section to `AGENTS.md` in Codex or `CLAUDE.md`
 |---|---|---|
 | Initialize the workspace and build your profile | `$ai-career-coach:setup` | `/ai-career-coach:setup` |
 | Define or refine scoring criteria | `$ai-career-coach:dimensions` | `/ai-career-coach:dimensions` |
+| Find recent matching LinkedIn jobs | `$ai-career-coach:find-jobs` | `/ai-career-coach:find-jobs` |
 | Batch-screen LinkedIn job postings | `$ai-career-coach:screen` | `/ai-career-coach:screen` |
 | Analyze a role and interview for gaps | `$ai-career-coach:jd` | `/ai-career-coach:jd` |
 | Create a tailored CV | `$ai-career-coach:cv` | `/ai-career-coach:cv` |
@@ -93,6 +96,65 @@ Setup adds a managed Career Coach section to `AGENTS.md` in Codex or `CLAUDE.md`
 | Add career information to your profile | `$ai-career-coach:add-to-encyclopedia` | `/ai-career-coach:add-to-encyclopedia` |
 
 Natural-language requests work in both hosts. Select the plugin's skill explicitly if another installed skill has the same name.
+
+## Optional Apify setup
+
+Apify stays disabled until configured. It enables recent-job discovery and a fallback for supplied LinkedIn URLs when free retrieval fails. Use your own Apify account; runs can incur charges.
+
+Run configuration in your own terminal so the key is entered privately through a hidden prompt:
+
+```bash
+python /absolute/plugin/path/scraper/jobs.py configure
+python /absolute/plugin/path/scraper/jobs.py status
+```
+
+The token is stored through `keyring` in a supported native operating-system credential store. Never paste it into chat, a command argument, or a career document. If native storage is unavailable, supply `APIFY_TOKEN` privately through your terminal or secret manager and run `configure --env-token`. There is no plaintext credential fallback. `APIFY_TOKEN` overrides a stored token but does not enable an unconfigured provider.
+
+Nonsecret settings live in the operating system's per-user application configuration directory, outside the plugin and career workspace. Configuration accepts `--max-results`, `--posted-within`, `--max-charge-usd`, and `--timeout-seconds`. Defaults are:
+
+| Setting | Default |
+|---|---|
+| Maximum results per operation | 25 |
+| Discovery posting window | Past seven days (`7d`) |
+| Maximum charge per Actor run | US $1 |
+| Cloud timeout | 300 seconds |
+| Paid Actor runs per operation | One |
+
+The assistant shows the selected search and limits before running it and does not silently raise caps, add title variants, or launch more searches to fill missing results. Provider filters narrow retrieval; screening still checks the actual posting against your location, language, work arrangement, and other constraints. A missing posting date remains unknown.
+
+Ask, for example: “Find recent senior backend jobs matching my profile in Germany.” The workflow derives one title/location query from your encyclopedia and criteria, then reuses the returned descriptions for `screen` and `jd` without another paid fetch.
+
+To disable Apify and remove the stored credential:
+
+```bash
+python /absolute/plugin/path/scraper/jobs.py disconnect
+```
+
+Disconnection disables Apify first and reports any failure to remove a credential from an unavailable or locked store. It does not revoke the token at Apify or unset `APIFY_TOKEN` in another process. Free retrieval and coaching remain available.
+
+### Retrieval commands and recovery
+
+Use the installed plugin's absolute script path and a separate career workspace:
+
+```bash
+python /absolute/plugin/path/scraper/jobs.py fetch --url 'https://www.linkedin.com/jobs/view/1234567890/' --workspace /absolute/career/workspace
+python /absolute/plugin/path/scraper/jobs.py fetch --input /absolute/path/job-urls.txt --workspace /absolute/career/workspace
+python /absolute/plugin/path/scraper/jobs.py discover --query 'Senior Backend Engineer' --location 'Germany' --work-type remote --posted-within 7d --workspace /absolute/career/workspace
+```
+
+Repeat `--url` to fetch multiple postings. Discovery also accepts `--contract-type fulltime|parttime|contract|temporary|internship|volunteer`, `--work-type remote|hybrid|onsite`, `--posted-within 1d|7d|30d`, and `--max-results`. Both `fetch` and `discover` accept a lower `--max-results`; raising the saved cap requires explicit reconfiguration. `fetch --batch /absolute/batch/path` reuses matching descriptions from an existing batch before network access.
+
+Retrieval commands print a JSON summary with the unique batch directory, state, and counts. Partial or failed batches can exit with a nonzero status while preserving usable results; inspect the summary. Input, configuration, and filesystem failures return a JSON error message. The batch directory contains `manifest.json`, `jobs.csv`, and `jobs/*.md`, including provenance, completeness, errors, and recoverable run state. Read the current manifest and CSV before using descriptions; files from another operation do not prove this retrieval succeeded.
+
+```bash
+python /absolute/plugin/path/scraper/jobs.py show --batch /absolute/batch/path
+python /absolute/plugin/path/scraper/jobs.py resume --batch /absolute/batch/path
+python /absolute/plugin/path/scraper/jobs.py cancel --batch /absolute/batch/path
+```
+
+`show` returns saved results as JSON offline, without credentials. `resume` continues a known run; it does not create a replacement paid run. An ambiguous start requires reconciliation instead of an automatic retry that could charge twice. Cancellation stops the known run where possible; it does not undo charges already incurred. Partial results, no matches, and provider failures are reported separately.
+
+The original `scraper/linkedin_jd_scraper.py` command remains available for existing integrations. New coaching workflows use `jobs.py` for shared limits, batch reuse, and recovery.
 
 ## How it works
 
@@ -114,7 +176,9 @@ You can adjust the dimensions and their weights. Missing information receives a 
 
 ### Screening and analysis
 
-**screen** retrieves LinkedIn postings, reports retrieval failures, applies your criteria, flags repeats, and ranks the opportunities. Promising roles then go to **jd** for a full assessment.
+**find-jobs** discovers opportunities from one profile-derived title/location query using the configured Apify provider. It sends only the search terms and necessary filters; your existing host evaluates fit against your career profile under its own data controls.
+
+**screen** retrieves supplied LinkedIn postings or reads an existing batch, reports retrieval failures, applies your criteria, flags repeats, and ranks the opportunities. Promising roles and their existing descriptions then go to **jd** for a full assessment.
 
 **jd** matches each qualification to evidence before judging fit. It distinguishes required and preferred qualifications, asks about unknown or adjacent experience one question at a time, and separates hands-on work from leadership oversight. It saves the qualification table, dimension scores, recommendation, and sources, then updates `jd-log.md`.
 
@@ -144,7 +208,11 @@ my-job-search/
 │   └── {Name}-cover-letter-{company}-{role}.md
 └── scraper/
     ├── screening-log.md
-    └── out/                          # Retrieved job postings and CSV
+    └── out/
+        └── <operation>/              # Unique batch; previous results survive
+            ├── manifest.json         # Provenance, errors, run state
+            ├── jobs.csv
+            └── jobs/                 # Retrieved posting Markdown
 ```
 
 The scraper code stays in the installed plugin; its output belongs to your workspace. Keep career data private. See [Privacy](PRIVACY.md) for host processing and network behavior.

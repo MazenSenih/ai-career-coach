@@ -13,19 +13,24 @@ Resolve career-file paths relative to the user's career workspace, never the ins
 
 ## Instructions
 
-Use a job description supplied in the current message, an attachment, a user-provided file path, or a posting URL. If none is available, ask the user to supply one.
+Use a job description supplied in the current message, an attachment, a user-provided file path, an existing fetched batch, or a posting URL. If none is available, ask the user to supply one. Before any retrieval, confirm that `encyclopedia/career-encyclopedia.md` exists and is not empty; otherwise explain that `setup` is needed and stop.
 
 ### Step 0: Acquire the JD text
 
-If the input is a **LinkedIn job URL** (contains `linkedin.com/jobs/view/` or `currentJobId=`) instead of pasted text:
+If `find-jobs`, `screen`, or the user supplied a batch, read its `manifest.json` and `jobs.csv`, select the requested posting by canonical URL or job ID, and use the referenced complete description. Keep the batch path, source, and retrieval timestamp in the analysis. Do not fetch a discovered or screened description again just to analyze it. Incomplete records or old files outside the selected batch do not establish retrieval success.
 
-1. Resolve the bundled script at `../../scraper/linkedin_jd_scraper.py` relative to this skill's directory. Use its absolute path, an installed Python environment with `requests` and `beautifulsoup4`, and an absolute output directory in the career workspace:
+For a **LinkedIn job URL** without an available description:
+
+1. Resolve `../../scraper/jobs.py` relative to this skill's directory. Use its absolute path, an installed Python environment with the plugin's optional `requirements-scraping.txt` dependencies, and an absolute career-workspace path:
    ```text
-   python <absolute-plugin-path>/scraper/linkedin_jd_scraper.py --url <url> -o <absolute-workspace-path>/scraper/out
+   python <absolute-plugin-path>/scraper/jobs.py status
+   python <absolute-plugin-path>/scraper/jobs.py fetch --url <url> --workspace <absolute-workspace-path>
    ```
-   Quote each path and URL as a separate shell argument. Do not assume the plugin is installed in the career workspace or install dependencies without authorization. If the script or dependencies are unavailable, try available browsing tools or ask for pasted text.
-2. Check this run's `scraper/out/jobs.csv` for a successful record, then read `scraper/out/jobs/<job_id>.md` as the JD text. A leftover Markdown file alone does not prove this fetch succeeded. Record the source URL in the analysis. Preserve a prior CSV in a dated batch directory before reusing the output path.
-3. **If the scrape fails or returns no description** (login-gated, closed, or rate-limited posting), say so explicitly and ask the user to paste the JD text. **Never analyze a posting from the URL slug or from memory.**
+   Quote every path and URL separately. Use `--batch <existing-batch-path>` when a prior batch may contain the posting; the CLI reuses a matching description before network access. Do not install dependencies without authorization.
+2. State the source and effective result, charge, and timeout limits before retrieval. The CLI tries the free LinkedIn endpoint first; Apify is used only for unresolved URLs when enabled. Defaults are 25 results, $1 per run, and 300 seconds, with one paid run per operation. Honor configured or stricter user limits; never silently raise them or retry with a new paid run. If Apify is disabled, retain free retrieval and pasted-text fallbacks. Follow `setup` for optional configuration; never ask for a token in chat or put it in command arguments.
+3. Inspect the returned unique batch's `manifest.json` and `jobs.csv` before using `jobs/*.md`. Report partial retrieval or per-posting failures. Save the batch path and canonical source URL in the analysis. Missing posting dates stay unknown; retrieval time is not the posting date.
+4. Resume interrupted work with `resume --batch <batch-path>`; inspect offline with `show --batch <batch-path>`. Never launch a replacement after an ambiguous start or timeout. If no run ID was recorded, explain the unresolved state and stop paid execution. Use `cancel --batch <batch-path>` when the user requests cancellation.
+5. **If retrieval fails or returns no description**, explain the recorded failure and use available browsing or ask for pasted JD text. **Never analyze a posting from its URL slug or from memory.**
 
 For a non-LinkedIn URL, try fetching the page; if the description can't be extracted cleanly, ask for a paste.
 
@@ -154,7 +159,7 @@ Treat direct, unambiguous user answers as confirmed. Mark inferred, contradictor
 
 Save to `jd-analysis/{company}-{role-short}.md` using safe kebab-case filename components. Create the directory if needed. Update an existing analysis only when it is the same posting; otherwise append a posting ID or date to preserve it. Include:
 - Header with company, location, date, recommendation
-- Source URL and posting date when available
+- Source URL, batch path/provider when applicable, and posting date when available (unknown dates stay unknown)
 - Parsed responsibilities, requirements, and employer context with source links
 - Completed qualification-by-qualification evidence table
 - Scores with notes

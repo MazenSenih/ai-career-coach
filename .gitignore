@@ -27,3 +27,8 @@ scraper/linkedin_screener_handoff.md
 .venv/
 __pycache__/
 *.py[cod]
+
+# Local secrets must never be packaged with the plugin.
+.env
+.env.*
+!.env.example

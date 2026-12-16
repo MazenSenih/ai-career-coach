@@ -1,0 +1,4 @@
+interface:
+  display_name: "Find Recent Jobs"
+  short_description: "Find recent LinkedIn jobs matching your career profile"
+  default_prompt: "Use $ai-career-coach:find-jobs to find recent jobs matching my career profile and screening criteria."

@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "AI Career Coach",
     "shortDescription": "Build a career profile and create stronger applications",
-    "longDescription": "Build a career encyclopedia that improves over time, evaluate job descriptions against personalized criteria, and generate truthful, persona-targeted CVs and cover letters.",
+    "longDescription": "Build a career encyclopedia, optionally discover recent LinkedIn jobs with your own Apify account, evaluate retrieved descriptions against personalized criteria, and generate truthful, persona-targeted CVs and cover letters.",
     "developerName": "Max Favilli",
     "category": "Productivity",
     "capabilities": [
@@ -34,7 +34,8 @@
     "defaultPrompt": [
       "Set up my career profile from my existing CV.",
       "Analyze this job description and tell me whether I should apply.",
-      "Create a tailored CV for the role I analyzed."
+      "Create a tailored CV for the role I analyzed.",
+      "Find recent LinkedIn jobs matching my career profile."
     ],
     "brandColor": "#1A5276"
   }
